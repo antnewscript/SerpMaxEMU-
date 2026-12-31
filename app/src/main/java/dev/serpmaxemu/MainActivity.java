@@ -1142,7 +1142,12 @@ public final class MainActivity extends Activity {
         String uri = changed.optString("uri");
         for (int i = 0; i < all.length(); i++) {
             JSONObject item = all.optJSONObject(i);
-            if (item != null && uri.equals(item.optString("uri"))) { all.put(i, changed); break; }
+            if (item != null && uri.equals(item.optString("uri"))) {
+                try { all.put(i, changed); } catch (JSONException e) {
+                    toast("Não foi possível atualizar os metadados deste jogo.");
+                }
+                break;
+            }
         }
         save(KEY_GAMES, all);
     }
