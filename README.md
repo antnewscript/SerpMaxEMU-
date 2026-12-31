@@ -1,8 +1,41 @@
 # SerpMaxEMU
 
-Launcher/biblioteca retrô independente para Android. Esta versão organiza somente
-arquivos escolhidos pela pessoa e não inclui ROMs, BIOS, jogos, emuladores ou
-assistente de IA.
+[![Site do projeto](https://img.shields.io/badge/site-SerpMaxEMU-orange)](https://antnewscript.github.io/SerpMaxEMU-/)
+[![Build SerpMaxEMU](https://github.com/antnewscript/SerpMaxEMU-/actions/workflows/build.yml/badge.svg)](https://github.com/antnewscript/SerpMaxEMU-/actions/workflows/build.yml)
+
+**SerpMaxEMU** é um launcher e biblioteca de jogos retrô para Android (API 26+):
+um catálogo pessoal para organizar seus próprios arquivos de ROM/jogos escolhidos
+via SAF (`ACTION_OPEN_DOCUMENT`), classificar por plataforma e abrir com emuladores
+já instalados que declarem `ACTION_VIEW` para o tipo de arquivo. Também pode ser
+compilado como módulo comum em uma ROM AOSP (`Android.bp`).
+
+> **O que NÃO é:** não é um emulador e não inclui ROMs, BIOS, jogos, emuladores ou
+> assistente de IA. Não faz download de conteúdo, não pede root, não varre o
+> armazenamento e não altera CPU/GPU nem processos de outros apps.
+
+Palavras-chave: launcher retrô Android, biblioteca de jogos, gerenciador de
+catálogo de ROMs, organização de jogos por plataforma, SAF, `ACTION_VIEW`, AOSP,
+Android 8+, Java.
+
+Site e documentação para usuários e buscadores:
+**https://antnewscript.github.io/SerpMaxEMU-/**
+
+## Perguntas frequentes
+
+**O SerpMaxEMU é um emulador?**
+Não. É um launcher/catálogo que organiza os arquivos escolhidos por você e delega
+a abertura a um emulador externo compatível, verificado via `ACTION_VIEW`.
+
+**Onde ficam meus jogos?**
+Onde você já os guardou. O app acessa apenas os documentos selecionados via SAF;
+o arquivo original nunca é movido, renomeado ou apagado.
+
+**Precisa de root ou permissão de armazenamento total?**
+Não. Sem root, sem varredura do armazenamento e sem permissões de sistema.
+
+**Posso levar meu catálogo para outro aparelho?**
+Sim: exporte/importe o JSON do catálogo em Configurações. Permissões SAF e
+arquivos não são copiados — no outro aparelho, selecione os arquivos novamente.
 
 ## Requisitos
 

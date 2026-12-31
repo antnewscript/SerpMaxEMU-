@@ -1,0 +1,167 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>SerpMaxEMU — biblioteca retrô para Android | organize seus jogos</title>
+  <meta name="description" content="SerpMaxEMU é um launcher e biblioteca retrô para Android 8+ que organiza seus próprios arquivos de jogos via SAF, detecta plataformas por extensão e abre com emuladores compatíveis via ACTION_VIEW. Sem ROMs, BIOS, root ou downloads.">
+  <meta name="keywords" content="SerpMaxEMU, biblioteca de jogos Android, launcher retrô, gerenciador de ROMs, catálogo de jogos, ACTION_VIEW, SAF, AOSP, Android 8, emulador Android, organizar jogos, jogo retrô, sem root">
+  <meta name="author" content="Antônio Ângelo">
+  <meta name="robots" content="index, follow, max-image-preview:large">
+  <meta name="theme-color" content="#100d0d">
+  <link rel="canonical" href="https://antnewscript.github.io/SerpMaxEMU-/">
+
+  <meta property="og:type" content="website">
+  <meta property="og:locale" content="pt_BR">
+  <meta property="og:site_name" content="SerpMaxEMU">
+  <meta property="og:title" content="SerpMaxEMU — biblioteca retrô para Android">
+  <meta property="og:description" content="Organize seus arquivos de jogos no Android, detecte plataformas por extensão e abra somente com emuladores compatíveis declarados via ACTION_VIEW. Sem ROMs, BIOS ou root.">
+  <meta property="og:url" content="https://antnewscript.github.io/SerpMaxEMU-/">
+  <meta property="og:image" content="https://opengraph.githubassets.com/1/antnewscript/SerpMaxEMU-">
+
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:title" content="SerpMaxEMU — biblioteca retrô para Android">
+  <meta name="twitter:description" content="Catálogo pessoal de jogos para Android com importação SAF, plataformas, favoritos, backup JSON e abertura honesta via ACTION_VIEW.">
+  <meta name="twitter:image" content="https://opengraph.githubassets.com/1/antnewscript/SerpMaxEMU-">
+
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@type": "SoftwareApplication",
+    "name": "SerpMaxEMU",
+    "applicationCategory": "UtilitiesApplication",
+    "applicationSubCategory": "Game library and launcher",
+    "operatingSystem": "Android 8.0+ (API 26+)",
+    "softwareVersion": "0.2.0",
+    "description": "Launcher e biblioteca retrô para Android que organiza somente arquivos escolhidos pelo usuário via SAF, detecta plataformas pela extensão e abre jogos apenas com emuladores instalados que declarem ACTION_VIEW para o tipo de arquivo. Não inclui ROMs, BIOS, jogos, emuladores ou root.",
+    "url": "https://antnewscript.github.io/SerpMaxEMU-/",
+    "codeRepository": "https://github.com/antnewscript/SerpMaxEMU-",
+    "sameAs": ["https://github.com/antnewscript/SerpMaxEMU-"],
+    "author": { "@type": "Person", "name": "Antônio Ângelo" },
+    "inLanguage": "pt-BR",
+    "offers": { "@type": "Offer", "price": "0", "priceCurrency": "BRL" },
+    "featureList": [
+      "Importação de arquivos via SAF (ACTION_OPEN_DOCUMENT)",
+      "Busca, favoritos, filtros por plataforma e ordenação",
+      "Detecção de plataforma por extensão de arquivo",
+      "Cadastro e descoberta de emuladores via ACTION_VIEW",
+      "Backup e restauração do catálogo em JSON",
+      "Perfil com tela imersiva e tela ligada"
+    ]
+  }
+  </script>
+
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@type": "FAQPage",
+    "mainEntity": [
+      {
+        "@type": "Question",
+        "name": "O SerpMaxEMU é um emulador ou inclui ROMs?",
+        "acceptedAnswer": {
+          "@type": "Answer",
+          "text": "Não. SerpMaxEMU é um launcher e biblioteca para organizar arquivos que você já tem. Não inclui ROMs, BIOS, jogos, emuladores nem assistente de IA, e não baixa conteúdo."
+        }
+      },
+      {
+        "@type": "Question",
+        "name": "Como o SerpMaxEMU abre meus jogos?",
+        "acceptedAnswer": {
+          "@type": "Answer",
+          "text": "Você escolhe os arquivos pelo seletor de documentos do Android (SAF) e cadastra o pacote de um emulador já instalado. O app só tenta abrir quando o pacote resolve ACTION_VIEW para o tipo MIME do arquivo; caso contrário, o jogo fica apenas catalogado."
+        }
+      },
+      {
+        "@type": "Question",
+        "name": "O app precisa de root ou lê todo o armazenamento?",
+        "acceptedAnswer": {
+          "@type": "Answer",
+          "text": "Não. Não solicita root, não varre o armazenamento e não altera CPU, GPU ou processos de outros apps. Acessa somente os documentos selecionados por você."
+        }
+      },
+      {
+        "@type": "Question",
+        "name": "Quais versões do Android são suportadas?",
+        "acceptedAnswer": {
+          "@type": "Answer",
+          "text": "Android 8.0 (API 26) ou superior, compilado com SDK 35. A abertura depende de um emulador compatível instalado no aparelho."
+        }
+      }
+    ]
+  }
+  </script>
+
+  <style>
+    :root { --bg:#100d0d; --panel:#1f1919; --ink:#f5efe1; --muted:#b0a297; --accent:#ff5324; }
+    * { box-sizing:border-box; }
+    body { margin:0; background:var(--bg); color:var(--ink); font:16px/1.6 system-ui,-apple-system,Segoe UI,Roboto,sans-serif; }
+    main { max-width:860px; margin:0 auto; padding:48px 20px 72px; }
+    .eyebrow { color:var(--accent); font-size:12px; font-weight:700; letter-spacing:.14em; text-transform:uppercase; margin:0 0 8px; }
+    h1 { font-size:clamp(32px,6vw,48px); line-height:1.12; margin:0 0 14px; }
+    h2 { font-size:24px; margin:44px 0 12px; }
+    p { color:var(--muted); margin:0 0 16px; }
+    strong { color:var(--ink); }
+    a { color:var(--accent); }
+    .lead { font-size:18px; }
+    .cards { display:grid; grid-template-columns:repeat(auto-fit,minmax(230px,1fr)); gap:14px; margin:24px 0; }
+    .card { background:var(--panel); border-radius:10px; padding:18px; }
+    .card h3 { margin:0 0 6px; font-size:16px; color:var(--ink); }
+    .card p { margin:0; font-size:14px; }
+    .actions { display:flex; flex-wrap:wrap; gap:12px; margin:26px 0; }
+    .btn { display:inline-block; background:var(--accent); color:var(--bg); font-weight:700; text-decoration:none; padding:12px 18px; border-radius:8px; }
+    .btn.secondary { background:var(--panel); color:var(--ink); }
+    details { background:var(--panel); border-radius:8px; padding:12px 16px; margin:10px 0; }
+    summary { cursor:pointer; font-weight:600; color:var(--ink); }
+    details p { margin:10px 0 0; font-size:15px; }
+    code { background:var(--panel); padding:2px 6px; border-radius:4px; color:var(--ink); }
+    footer { border-top:1px solid #332929; margin-top:48px; padding-top:20px; color:var(--muted); font-size:13px; }
+  </style>
+</head>
+<body>
+  <main>
+    <p class="eyebrow">SerpMaxEMU · Android 8+ · v0.2.0</p>
+    <h1>Sua biblioteca retrô no Android, do seu jeito</h1>
+    <p class="lead">SerpMaxEMU é um <strong>launcher e catálogo de jogos</strong> para Android que organiza somente os arquivos escolhidos por você. Sem ROMs, BIOS, jogos, emuladores, downloads ou root.</p>
+
+    <div class="actions">
+      <a class="btn" href="https://github.com/antnewscript/SerpMaxEMU-">Ver código no GitHub</a>
+      <a class="btn secondary" href="https://github.com/antnewscript/SerpMaxEMU-/actions">Compilar APK de teste</a>
+      <a class="btn secondary" href="https://github.com/antnewscript/SerpMaxEMU-/blob/main/README.md">Documentação completa</a>
+    </div>
+
+    <h2>O que o SerpMaxEMU faz</h2>
+    <div class="cards">
+      <div class="card"><h3>Importação segura (SAF)</h3><p>Você escolhe os arquivos pelo seletor do Android. O app não varre o armazenamento e não duplica registros.</p></div>
+      <div class="card"><h3>Organização por plataforma</h3><p>Busca, favoritos, filtros, ordenação e detecção de plataforma pela extensão do arquivo.</p></div>
+      <div class="card"><h3>Abertura honesta</h3><p>Só abre com emulador instalado que declare <code>ACTION_VIEW</code> para o tipo do arquivo. Nada é simulado.</p></div>
+      <div class="card"><h3>Backup do catálogo</h3><p>Exporta e importa jogos, plataformas e emuladores em JSON. Seus arquivos nunca são modificados.</p></div>
+      <div class="card"><h3>Perfil focado</h3><p>Tela imersiva e tela ligada só enquanto o perfil está aberto, sem mexer em CPU/GPU.</p></div>
+      <div class="card"><h3>Compatível com AOSP</h3><p>Inclui <code>Android.bp</code> para compilar como módulo comum em uma ROM AOSP, sem privilégios de sistema.</p></div>
+    </div>
+
+    <h2>Perguntas frequentes</h2>
+    <details open>
+      <summary>O SerpMaxEMU é um emulador ou inclui ROMs?</summary>
+      <p>Não. SerpMaxEMU é um launcher e biblioteca para organizar arquivos que você já tem. Não inclui ROMs, BIOS, jogos, emuladores nem assistente de IA, e não baixa conteúdo.</p>
+    </details>
+    <details>
+      <summary>Como o SerpMaxEMU abre meus jogos?</summary>
+      <p>Você escolhe os arquivos pelo seletor de documentos do Android (SAF) e cadastra o pacote de um emulador já instalado. O app só tenta abrir quando o pacote resolve <code>ACTION_VIEW</code> para o tipo MIME do arquivo; caso contrário, o jogo fica apenas catalogado.</p>
+    </details>
+    <details>
+      <summary>O app precisa de root ou lê todo o armazenamento?</summary>
+      <p>Não. Não solicita root, não varre o armazenamento e não altera CPU, GPU ou processos de outros apps. Acessa somente os documentos selecionados por você.</p>
+    </details>
+    <details>
+      <summary>Quais versões do Android são suportadas?</summary>
+      <p>Android 8.0 (API 26) ou superior, compilado com SDK 35. A abertura depende de um emulador compatível instalado no aparelho.</p>
+    </details>
+
+    <footer>
+      Projeto de Antônio Ângelo · Código-fonte e compilações de teste em
+      <a href="https://github.com/antnewscript/SerpMaxEMU-">github.com/antnewscript/SerpMaxEMU-</a>.
+    </footer>
+  </main>
+</body>
+</html>
