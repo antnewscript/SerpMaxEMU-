@@ -10,11 +10,30 @@ public final class CatalogRulesTest {
         equal(false, CatalogRules.isNewDocument("content://already-imported", imported));
         equal(true, CatalogRules.isNewDocument("content://new-game", imported));
         equal(false, CatalogRules.isNewDocument("", imported));
+        equal(false, CatalogRules.isNewDocument(null, imported));
         equal("Super Game", CatalogRules.titleFromName("Super Game.ROM"));
         equal("disc", CatalogRules.titleFromName("disc.CHD"));
         equal("chd", CatalogRules.extension("disc.CHD"));
         equal("cartridge", CatalogRules.titleFromName("cartridge"));
         equal("", CatalogRules.extension("cartridge"));
+        equal("", CatalogRules.titleFromName(null));
+        equal("Super Mario", CatalogRules.normalizeTitle("  Super   Mario  "));
+        equal("Pokemon Emerald", CatalogRules.titleFromName("C:\\Jogos\\Pokemon Emerald.gba"));
+        equal("gba", CatalogRules.extension("C:\\Jogos\\Pokemon Emerald.gba"));
+        equal("Game Boy Advance", CatalogRules.guessSystem("Pokemon Emerald.gba"));
+        equal("SNES", CatalogRules.guessSystem("super_mario.smc"));
+        equal("Disco CHD", CatalogRules.guessSystem("disc.chd"));
+        equal("", CatalogRules.guessSystem("arquivo-sem-extensao"));
+        equal("", CatalogRules.guessSystem(null));
+        equal(true, CatalogRules.systemHints().size() >= 20);
+        equal(true, CatalogRules.reservedSystem("TODOS"));
+        equal(true, CatalogRules.reservedSystem(" sem plataforma "));
+        equal(false, CatalogRules.reservedSystem("NES"));
+        equal("Game Boy Color", CatalogRules.cleanSystemName("  Game   Boy Color "));
+        equal(true, CatalogRules.matches("Super Mario World.sfc", "mario"));
+        equal(true, CatalogRules.matches("Super Mario", "  "));
+        equal(false, CatalogRules.matches("Sonic", "mario"));
+        equal(true, CatalogRules.compareTitles("A", "b") < 0);
         equal(false, CatalogRules.canOpen("content://game", "application/octet-stream", "emu", false));
         equal(false, CatalogRules.canOpen("", "application/octet-stream", "emu", true));
         equal(false, CatalogRules.canOpen("content://game", "", "emu", true));
@@ -27,7 +46,7 @@ public final class CatalogRulesTest {
     }
 
     private static void equal(String expected, String actual) {
-        if (!expected.equals(actual)) {
+        if (expected == null ? actual != null : !expected.equals(actual)) {
             throw new AssertionError("Esperado <" + expected + ">, obtido <" + actual + ">");
         }
     }

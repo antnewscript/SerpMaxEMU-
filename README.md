@@ -1,8 +1,8 @@
 # SerpMaxEMU
 
-Launcher/biblioteca retrô independente para Android. Esta primeira versão
-organiza somente arquivos escolhidos pela pessoa e não inclui ROMs, BIOS,
-jogos, emuladores ou assistente de IA.
+Launcher/biblioteca retrô independente para Android. Esta versão organiza somente
+arquivos escolhidos pela pessoa e não inclui ROMs, BIOS, jogos, emuladores ou
+assistente de IA.
 
 ## Requisitos
 
@@ -11,26 +11,36 @@ jogos, emuladores ou assistente de IA.
 - A abertura de jogos depende de um emulador já instalado que declare suporte
   Android `ACTION_VIEW` para o tipo de arquivo escolhido.
 
-## Recursos da versão 0.1
+## Recursos da versão 0.2
 
-- Biblioteca com busca, plataformas cadastráveis, filtros e favoritos.
-- Configurações para ativar/desativar, no próprio perfil, tela ligada e modo
-  imersivo; ambos são opcionais e não alteram outros apps.
-- Importação pelo seletor SAF (`ACTION_OPEN_DOCUMENT`), com acesso somente aos
-  documentos escolhidos e persistência da permissão somente quando o provedor
-  permite.
-- Importações repetidas não duplicam jogos. Remover um item tira somente o
-  registro da biblioteca e libera a permissão SAF persistente correspondente;
-  o arquivo original permanece intacto.
-- Um jogo sem URI/tipo de arquivo, pacote de emulador escolhido e handler
-  `ACTION_VIEW` anunciado pelo pacote para seu tipo MIME é apenas catalogado.
-  O app não simula uma inicialização nem presume que o emulador aceitará todo
-  conteúdo que anuncie esse tipo.
-- Perfil com tela imersiva e tela ligada apenas enquanto o perfil está aberto.
+- **Biblioteca organizada:** busca, filtros por plataforma/favoritos, contagem de
+  itens, ordenação (A–Z, recentes ou plataforma) e botão para limpar filtros.
+- **Detalhes e edição:** veja título, plataforma, emulador, tipo MIME e origem;
+  renomeie o registro no catálogo (sem tocar no arquivo) e marque favoritos.
+- **Plataformas:** cadastre/remova sistemas e detecte automaticamente a plataforma
+  de jogos sem classificação a partir da extensão do arquivo (dica de organização,
+  nunca promessa de compatibilidade).
+- **Emuladores:** cadastre/remova pacotes, veja quantos jogos usam cada pacote e
+  descubra candidatos instalados que declaram `ACTION_VIEW` para os tipos de
+  arquivo da sua biblioteca. O app continua verificando o handler antes de abrir.
+- **Backup do catálogo:** exporte e importe os registros (jogos, plataformas e
+  emuladores) em JSON pelo seletor SAF. ROMs e permissões SAF não são exportados;
+  em outro aparelho, os arquivos precisam ser escolhidos novamente.
+- **Importação SAF (`ACTION_OPEN_DOCUMENT`):** acesso somente aos documentos
+  escolhidos, persistência da permissão somente quando o provedor permite, e
+  importações repetidas não duplicam jogos.
+- **Remoção segura:** remover um item tira somente o registro da biblioteca e
+  libera a permissão SAF persistente correspondente quando nenhum outro jogo usa
+  o mesmo documento; o arquivo original permanece intacto.
+- **Abertura honesta:** um jogo sem URI/tipo de arquivo, pacote de emulador
+  escolhido e handler `ACTION_VIEW` anunciado pelo pacote para seu tipo MIME é
+  apenas catalogado. O app não simula uma inicialização nem presume que o
+  emulador aceitará todo conteúdo que anuncie esse tipo.
+- **Perfil com tela imersiva e tela ligada** apenas enquanto o perfil está aberto.
   Exibe a versão real da API e, em API 31+, o Game Mode reportado para este app;
   não aplica modos ao emulador. Modos dependem do Android/fabricante. Nenhuma
   métrica de FPS ou aceleração é inventada.
-- Sem root, varredura do armazenamento, download de conteúdo ou alteração de
+- **Sem root**, varredura do armazenamento, download de conteúdo ou alteração de
   CPU/GPU/processos de outros apps.
 
 ## Compilar e testar
@@ -50,7 +60,9 @@ sha256sum app/build/outputs/apk/debug/app-debug.apk
 ```
 
 Uma compilação de depuração é para teste, não é uma release. Nenhum APK é
-publicado por este projeto.
+publicado automaticamente pela branch principal; o workflow
+`.github/workflows/build.yml` roda os testes do catálogo e compila o APK de
+depuração como artefato (e cria pré-lançamento apenas em tags `serpmaxemu-v*`).
 
 ## Integração em uma ROM AOSP
 

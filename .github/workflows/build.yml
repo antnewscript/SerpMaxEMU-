@@ -1,0 +1,55 @@
+name: Build SerpMaxEMU
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    tags:
+      - "serpmaxemu-v*"
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up Java
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+
+      - name: Set up Gradle
+        uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: "8.9"
+
+      - name: Run catalog tests
+        run: sh tools/test-catalog.sh
+
+      - name: Build Android APK
+        run: gradle --no-daemon assembleDebug
+
+      - name: Prepare APK
+        run: cp app/build/outputs/apk/debug/app-debug.apk SerpMaxEMU.apk
+
+      - name: Upload build artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: SerpMaxEMU
+          path: SerpMaxEMU.apk
+          if-no-files-found: error
+
+      - name: Publish prerelease APK
+        if: github.ref_type == 'tag'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release create "$GITHUB_REF_NAME" SerpMaxEMU.apk \
+            --title "SerpMaxEMU $GITHUB_REF_NAME" \
+            --prerelease \
+            --notes "Compilação de depuração (não é release). Apenas biblioteca/ launcher para arquivos escolhidos pelo usuário; não inclui ROMs, BIOS ou emuladores. Leia o README antes de instalar."
