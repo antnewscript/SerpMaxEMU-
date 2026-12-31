@@ -8,6 +8,7 @@ import android.content.Intent;
 import android.content.SharedPreferences;
 import android.content.pm.ActivityInfo;
 import android.content.pm.PackageManager;
+import android.content.pm.ResolveInfo;
 import android.content.res.ColorStateList;
 import android.database.Cursor;
 import android.graphics.Color;
@@ -779,7 +780,7 @@ public final class MainActivity extends Activity {
         for (String mime : mimes) {
             Intent probe = new Intent(Intent.ACTION_VIEW);
             probe.setType(mime);
-            for (ActivityInfo info : pm.queryIntentActivities(probe, 0)) {
+            for (ResolveInfo info : pm.queryIntentActivities(probe, 0)) {
                 String pkg = info.activityInfo.packageName;
                 if (!getPackageName().equals(pkg) && CatalogRules.validPackageName(pkg)) packages.add(pkg);
             }
