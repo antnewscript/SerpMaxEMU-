@@ -2,15 +2,11 @@ package dev.serpmaxemu;
 
 import android.app.Activity;
 import android.app.AlertDialog;
-import android.app.GameManager;
 import android.content.ActivityNotFoundException;
 import android.content.Intent;
 import android.content.SharedPreferences;
-import android.content.pm.ActivityInfo;
-import android.content.pm.PackageManager;
 import android.content.pm.ResolveInfo;
-import android.content.res.ColorStateList;
-import android.database.Cursor;
+import android.content.pm.PackageManager;
 import android.graphics.Color;
 import android.graphics.Typeface;
 import android.net.Uri;
@@ -26,7 +22,6 @@ import android.widget.Button;
 import android.widget.EditText;
 import android.widget.HorizontalScrollView;
 import android.widget.LinearLayout;
-import android.widget.ScrollView;
 import android.widget.Switch;
 import android.widget.TextView;
 import android.widget.Toast;
@@ -171,8 +166,8 @@ public final class MainActivity extends Activity {
 
     private void showLibrary() {
         screen = "library";
-        base("SERPMAXEMU  /  ARQUIVO PESSOAL", "Sua biblioteca",
-                "Seus arquivos, sua escolha. Nada é baixado ou incluído.");
+        base("SERPMAXEMU  /  BIBLIOTECA PESSOAL", "Sua biblioteca",
+                "Seus arquivos, sua escolha. Nenhum download, nenhuma inclusão forçada.");
 
         JSONArray games = safeItems(KEY_GAMES);
         int favorites = 0;
@@ -351,8 +346,8 @@ public final class MainActivity extends Activity {
         String extLabel = ext.isEmpty() ? "" : "  ·  ." + ext.toUpperCase(Locale.ROOT);
         boolean compatible = hasCompatibleHandler(game);
         String status = compatible
-                ? "ACTION_VIEW declarado pelo emulador"
-                : "Apenas catalogado · sem integração confirmada";
+                ? "Handler ACTION_VIEW declarado pelo emulador"
+                : "Apenas catalogado · integração não confirmada";
         card.addView(text(game.optString("system", "Sem plataforma") + extLabel + "  ·  " + status,
                 12, compatible ? ACCENT : MUTED, false));
 
@@ -370,8 +365,8 @@ public final class MainActivity extends Activity {
     }
 
     private void gameMenu(JSONObject game) {
-        String[] options = {"Ver detalhes", "Renomear no catálogo", "Escolher plataforma",
-                "Escolher emulador", "Remover da biblioteca"};
+        String[] options = {"Ver detalhes", "Renomear no catálogo",
+                "Escolher plataforma", "Escolher emulador", "Remover da biblioteca"};
         new AlertDialog.Builder(this)
                 .setTitle(game.optString("title", "Jogo"))
                 .setItems(options, (dialog, which) -> {
@@ -394,7 +389,7 @@ public final class MainActivity extends Activity {
                 + "\nTipo MIME: " + (mime.isEmpty() ? "não informado" : mime)
                 + "\nOrigem: " + (uri.isEmpty() ? "não informada" : uri)
                 + "\nStatus: " + (hasCompatibleHandler(game)
-                        ? "ACTION_VIEW resolvido para este arquivo e pacote"
+                        ? "Handler ACTION_VIEW resolvido para este arquivo e pacote"
                         : "apenas catalogado; nenhuma abertura confirmada")
                 + "\nO arquivo original permanece intacto.";
         AlertDialog.Builder builder = new AlertDialog.Builder(this)
@@ -528,7 +523,8 @@ public final class MainActivity extends Activity {
                 game.put("favorite", false);
                 game.put("emulator", "");
                 game.put("added", now + added);
-                int flags = data.getFlags() & (Intent.FLAG_GRANT_READ_URI_PERMISSION
+                int flags = data.getFlags()
+                        & (Intent.FLAG_GRANT_READ_URI_PERMISSION
                         | Intent.FLAG_GRANT_PERSISTABLE_URI_PERMISSION);
                 if ((flags & Intent.FLAG_GRANT_PERSISTABLE_URI_PERMISSION) != 0) {
                     try {
@@ -613,23 +609,25 @@ public final class MainActivity extends Activity {
 
     private void showPlatforms() {
         screen = "platforms";
-        base("ORGANIZAÇÃO", "Plataformas", "Cadastre e organize os sistemas da sua coleção.");
+        base("ORGANIZAÇÃO", "Plataformas",
+                "Cadastre e organize os sistemas da sua coleção.");
         LinearLayout scrollContent = new LinearLayout(this);
         scrollContent.setOrientation(LinearLayout.VERTICAL);
 
         Button add = primaryButton("+ Cadastrar plataforma");
-        add.setOnClickListener(v -> ask("Nova plataforma", "Ex.: Game Boy", "", value -> {
-            String clean = CatalogRules.cleanSystemName(value);
-            if (clean.isEmpty()) return;
-            if (CatalogRules.reservedSystem(clean) || systems().contains(clean)) {
-                toast("Nome reservado ou já cadastrado.");
-            } else {
-                JSONArray all = safeItems(KEY_SYSTEMS);
-                all.put(clean);
-                save(KEY_SYSTEMS, all);
-            }
-            showPlatforms();
-        }));
+        add.setOnClickListener(v -> ask("Nova plataforma", "Ex.: Game Boy", "",
+                value -> {
+                    String clean = CatalogRules.cleanSystemName(value);
+                    if (clean.isEmpty()) return;
+                    if (CatalogRules.reservedSystem(clean) || systems().contains(clean)) {
+                        toast("Nome reservado ou já cadastrado.");
+                    } else {
+                        JSONArray all = safeItems(KEY_SYSTEMS);
+                        all.put(clean);
+                        save(KEY_SYSTEMS, all);
+                    }
+                    showPlatforms();
+                }));
         scrollContent.addView(add);
 
         Button detect = button("Detectar plataformas por extensão");
@@ -710,22 +708,24 @@ public final class MainActivity extends Activity {
 
     private void showEmulators() {
         screen = "emulators";
-        base("INTEGRAÇÕES", "Emuladores", "Cadastre o pacote do app instalado. Só abrimos com intent Android compatível.");
+        base("INTEGRAÇÕES", "Emuladores",
+                "Cadastre o pacote do app instalado. Só abrimos com intent Android compatível.");
         LinearLayout scrollContent = new LinearLayout(this);
         scrollContent.setOrientation(LinearLayout.VERTICAL);
 
         Button add = primaryButton("+ Cadastrar pacote");
-        add.setOnClickListener(v -> ask("Pacote do emulador", "com.exemplo.emulador", "", value -> {
-            String clean = value.trim();
-            JSONArray all = safeItems(KEY_EMULATORS);
-            if (CatalogRules.validPackageName(clean) && !containsString(all, clean)) {
-                all.put(clean);
-                save(KEY_EMULATORS, all);
-            } else if (!clean.isEmpty()) {
-                toast("Informe um nome de pacote Android válido e ainda não cadastrado.");
-            }
-            showEmulators();
-        }));
+        add.setOnClickListener(v -> ask("Pacote do emulador", "com.exemplo.emulador", "",
+                value -> {
+                    String clean = value.trim();
+                    JSONArray all = safeItems(KEY_EMULATORS);
+                    if (CatalogRules.validPackageName(clean) && !containsString(all, clean)) {
+                        all.put(clean);
+                        save(KEY_EMULATORS, all);
+                    } else if (!clean.isEmpty()) {
+                        toast("Informe um nome de pacote Android válido e ainda não cadastrado.");
+                    }
+                    showEmulators();
+                }));
         scrollContent.addView(add);
 
         Button discover = button("Descobrir candidatos instalados");
@@ -780,7 +780,7 @@ public final class MainActivity extends Activity {
         for (String mime : mimes) {
             Intent probe = new Intent(Intent.ACTION_VIEW);
             probe.setType(mime);
-            for (ResolveInfo info : pm.queryIntentActivities(probe, 0)) {
+            for (ActivityInfo info : pm.queryIntentActivities(probe, 0)) {
                 String pkg = info.activityInfo.packageName;
                 if (!getPackageName().equals(pkg) && CatalogRules.validPackageName(pkg)) packages.add(pkg);
             }
@@ -791,9 +791,8 @@ public final class MainActivity extends Activity {
         for (String pkg : packages) {
             if (containsString(registered, pkg)) continue;
             candidates.add(pkg);
-            android.content.pm.ApplicationInfo appInfo = infoLabel(pm, pkg);
-            CharSequence label = appInfo == null ? null : pm.getApplicationLabel(appInfo);
-            labels.add((label == null ? pkg : label.toString()) + "\n" + pkg);
+            CharSequence label = pm.getApplicationLabelSafe(infoLabel(pm, pkg));
+            labels.add((label == null ? pkg : label) + "\n" + pkg);
         }
         if (candidates.isEmpty()) {
             toast("Nenhum pacote novo declara ACTION_VIEW para os tipos da sua biblioteca.");
@@ -835,10 +834,9 @@ public final class MainActivity extends Activity {
                 .setMessage("Os jogos vinculados voltam para \"Nenhum (apenas catalogado)\".")
                 .setNegativeButton("Cancelar", null)
                 .setPositiveButton("Remover", (d, w) -> {
-                    JSONArray registered = safeItems(KEY_EMULATORS);
                     JSONArray updated = new JSONArray();
-                    for (int i = 0; i < registered.length(); i++) {
-                        String value = registered.optString(i);
+                    for (int i = 0; i < safeItems(KEY_EMULATORS).length(); i++) {
+                        String value = safeItems(KEY_EMULATORS).optString(i);
                         if (!pkg.equals(value)) updated.put(value);
                     }
                     save(KEY_EMULATORS, updated);
@@ -856,12 +854,13 @@ public final class MainActivity extends Activity {
 
     private void showProfile() {
         screen = "profile";
-        base("PERFIL DE JOGO", "Sessão focada", "A tela imersiva e a tela ligada se aplicam enquanto este perfil está aberto.");
+        base("PERFIL DE JOGO", "Sessão focada",
+                "A tela imersiva e a tela ligada se aplicam enquanto este perfil está aberto.");
         applyProfilePreferences();
         root.addView(text("Não fecha outros apps, não altera CPU/GPU e não acelera o aparelho.", 15, INK, false));
-        root.addView(text("Android API: " + Build.VERSION.SDK_INT, 15, MUTED, false));
+        root.addView(text("Versão do Android: " + Build.VERSION.SDK_INT, 15, MUTED, false));
         if (Build.VERSION.SDK_INT >= 31) {
-            GameManager gm = getSystemService(GameManager.class);
+            android.app.GameManager gm = getSystemService(android.app.GameManager.class);
             String mode = gm == null ? "não informado pelo aparelho" : gameModeName(gm.getGameMode());
             root.addView(text("Game Mode deste app: " + mode + ". O suporte depende do Android/fabricante; isso não altera o emulador.", 14, MUTED, false));
         } else {
@@ -875,7 +874,8 @@ public final class MainActivity extends Activity {
 
     private void showSettings() {
         screen = "settings";
-        base("PREFERÊNCIAS", "Configurações", "Ajuste apenas o comportamento do perfil do SerpMaxEMU.");
+        base("PREFERÊNCIAS", "Configurações",
+                "Ajuste apenas o comportamento do perfil do SerpMaxEMU.");
         LinearLayout scrollContent = new LinearLayout(this);
         scrollContent.setOrientation(LinearLayout.VERTICAL);
         scrollContent.addView(settingSwitch("Manter a tela ligada no perfil", "keep_screen_on"));
@@ -1064,11 +1064,11 @@ public final class MainActivity extends Activity {
         }
         int flags = prefs.getBoolean("immersive_mode", true)
                 ? View.SYSTEM_UI_FLAG_IMMERSIVE_STICKY
-                        | View.SYSTEM_UI_FLAG_FULLSCREEN
-                        | View.SYSTEM_UI_FLAG_HIDE_NAVIGATION
-                        | View.SYSTEM_UI_FLAG_LAYOUT_FULLSCREEN
-                        | View.SYSTEM_UI_FLAG_LAYOUT_HIDE_NAVIGATION
-                        | View.SYSTEM_UI_FLAG_LAYOUT_STABLE
+                | View.SYSTEM_UI_FLAG_FULLSCREEN
+                | View.SYSTEM_UI_FLAG_HIDE_NAVIGATION
+                | View.SYSTEM_UI_FLAG_LAYOUT_FULLSCREEN
+                | View.SYSTEM_UI_FLAG_LAYOUT_HIDE_NAVIGATION
+                | View.SYSTEM_UI_FLAG_LAYOUT_STABLE
                 : View.SYSTEM_UI_FLAG_VISIBLE;
         getWindow().getDecorView().setSystemUiVisibility(flags);
     }
@@ -1084,11 +1084,11 @@ public final class MainActivity extends Activity {
     }
 
     private String gameModeName(int mode) {
-        if (mode == GameManager.GAME_MODE_UNSUPPORTED) return "indisponível/não reportado";
-        if (mode == GameManager.GAME_MODE_STANDARD) return "padrão";
-        if (mode == GameManager.GAME_MODE_PERFORMANCE) return "desempenho";
-        if (mode == GameManager.GAME_MODE_BATTERY) return "economia de bateria";
-        if (mode == GameManager.GAME_MODE_CUSTOM) return "personalizado";
+        if (mode == android.app.GameManager.GAME_MODE_UNSUPPORTED) return "indisponível/não reportado";
+        if (mode == android.app.GameManager.GAME_MODE_STANDARD) return "padrão";
+        if (mode == android.app.GameManager.GAME_MODE_PERFORMANCE) return "desempenho";
+        if (mode == android.app.GameManager.GAME_MODE_BATTERY) return "economia de bateria";
+        if (mode == android.app.GameManager.GAME_MODE_CUSTOM) return "personalizado";
         return "desconhecido (" + mode + ")";
     }
 
