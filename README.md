@@ -37,6 +37,18 @@ declarar suporte a `ACTION_VIEW` para o tipo de arquivo escolhido.
 - **Perfil focado** – Tela imersiva e manutenção da tela ligada somente enquanto
   o perfil está ativo. Exibição da versão real da API e do Game Mode reportado
   (API 31+), sem alteração de modos no emulador.
+- **Controle na tela** – Direcional com setas, botões de face (A/B/X/Y, símbolos
+  da PS1 ou grade arcade), Start/Select e ombros L/R. O esquema muda por console
+  (NES, Game Boy, SNES, PS1, Arcade, Completo) e é escolhido automaticamente
+  pela plataforma do jogo. Botões redondos com toque, vibração e clique sonoro.
+- **Funções do controle** – Turbo (rajada ao segurar), repetição automática nas
+  setas, inversão dos lados (mão esquerda/direita), modo paisagem ao abrir o
+  controle, tela ligada e imersão, e histórico dos últimos botões pressionados.
+- **Botão de configuração** – O ícone ⚙ aparece no cabeçalho de todas as telas,
+  além da aba "Config." na barra inferior.
+- **Permissões mínimas** – Apenas `android.permission.VIBRATE` (feedback háptico
+  do controle) é declarada no manifesto. Arquivos são acessados pelo SAF, sem
+  permissão de armazenamento.
 - **Compatível com AOSP** – Módulo `Android.bp` como app comum, não privilegiado.
   Compilável com `m SerpMaxEMU` em uma árvore AOSP, mas não solicita permissões
   de sistema ou assinatura da plataforma.
@@ -47,6 +59,7 @@ declarar suporte a `ACTION_VIEW` para o tipo de arquivo escolhido.
 - Não inclui ROMs, BIOS, jogos, emuladores ou assistente de IA.
 - Não baixa conteúdo da internet.
 - Não solicita permissões de root ou de acesso total ao armazenamento.
+  A única permissão declarada é `VIBRATE`, para a vibração do controle.
 - Não altera configurações de CPU, GPU ou processos de outros apps.
 - Não simula inicialização nem presume que o emulador aceitará todo conteúdo
   que anuncie aquele tipo MIME.

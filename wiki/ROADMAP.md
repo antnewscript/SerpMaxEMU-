@@ -10,7 +10,7 @@ Este documento descreve o plano de desenvolvimento do SerpMaxEMU, dividido em ve
 |--------|------|--------|----------------------|
 | **0.1.0** | — | Lançada (base) | Funcionalidade core: importação via SAF, catálogo básico, tela de biblioteca. |
 | **0.2.0** | — | Lançada | Busca, filtros, favoritos, detecção de plataforma por extensão, catálogo de emuladores, backup/restauração JSON, perfil focado. |
-| **0.3.0** | Jan/2027 | **Atual** | Site oficial com JSON-LD e metadados, wiki completa, compatibilidade AOSP consolidada, melhorias de texto e UI. |
+| **0.3.0** | Jan/2027 | **Atual** | Site oficial com JSON-LD e metadados, wiki completa, compatibilidade AOSP consolidada, melhorias de texto e UI, **controle na tela com setinhas** (esquema por console, turbo, vibração) e botão de configuração em todas as telas. |
 | **0.4.0** | Em desenvolvimento | Capas/miniaturas de jogos, importação avançada, filtros adicionais, modo escuro consistente. |
 | **0.5.0** | Planejado | Integração com periféricos (Bluetooth controladores), mapeamento de botões, múltiplos perfis de usuário. |
 | **1.0.0** | Planejado | Release "production", suporte a múltiplos idiomas (i18n), API pública para desenvolvedores terceiros, sincronização opcional via Nextcloud/Drive. |
@@ -134,7 +134,7 @@ Este documento descreve o plano de desenvolvimento do SerpMaxEMU, dividido em ve
 
 | Período | Marco |
 |---------|-------|
-| Jan/2027 | 0.3.0 lançada — site, wiki, metadados SEO. |
+| Jan/2027 | 0.3.0 lançada — site, wiki, metadados SEO, controle na tela. |
 | Fev/Mar/2027 | 0.4.0 em desenvolvimento — capas, filtros avançados, modo escuro. |
 | Abr/Jun/2027 | 0.5.0 em desenvolvimento — Bluetooth, perfis, mapeamento de botões. |
 | Jul/2027 | Avaliação e planejamento da 1.0.0. |

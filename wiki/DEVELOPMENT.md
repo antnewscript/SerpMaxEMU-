@@ -139,8 +139,8 @@ defaultConfig {
     applicationId = "dev.serpmaxemu"
     minSdk = 26
     targetSdk = 35
-    versionCode = 2   # Incrementa a cada upload/new release
-    versionName = "0.2.0"  # Versão semântica visível ao usuário
+    versionCode = 3   # Incrementa a cada upload/new release
+    versionName = "0.3.0"  # Versão semântica visível ao usuário
 }
 ```
 

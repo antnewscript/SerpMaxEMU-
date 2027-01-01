@@ -203,6 +203,51 @@ O arquivo de backup tem esta estrutura simplificada:
 
 As chaves `uri`, `mime` e `system` são obrigatórias em cada jogo. As chaves `favorite` e `added` têm valores padrão se ausentes.
 
+## Controle na Tela
+
+A aba **Controle** (e o botão "Controle" em cada jogo) abre um gamepad virtual
+com botões redondos, no estilo de controle de verdade — nada de aparência de site.
+
+### O que tem na tela
+
+- **Direcional (setinhas)** – ▲ ▼ ◀ ▶ em grade 3×3 com botão central.
+- **Botões de face** – mudam conforme o console: A/B (NES e Game Boy),
+  losango A/B/X/Y (SNES e Completo), △ ○ × □ (PS1) ou grade de 6 botões (Arcade).
+- **Start e Select** – no centro do controle.
+- **Ombros L/R** – no topo (Snes/PS1/Completo); o PS1 mostra L1/R1 e L2/R2.
+- **Botões ⚙ de configuração** – no cabeçalho de todas as telas.
+
+### Esquema por console
+
+Toque em um chip (NES, Game Boy, SNES, PS1, Arcade, Completo) para trocar o
+layout. Ao abrir o controle a partir de um jogo, o esquema é escolhido
+automaticamente pela plataforma cadastrada dele (ex.: jogo em "PlayStation"
+abre com △ ○ × □). A escolha fica salva.
+
+### Funções do controle
+
+| Função | O que faz |
+|--------|-----------|
+| **Turbo** | Ao segurar A/B/X/Y, repete o botão em rajada (75 ms). |
+| **Repetir** | Ao segurar as setas, repete a direção automaticamente (170 ms). |
+| **Vibração** | Vibração curta a cada toque (permissão única do app). |
+| **Som dos botões** | Clique sonoro ao tocar (pode ser desligado). |
+| **Inverter lados** | Troca direcional e botões de lugar (para quem prefere a outra mão). |
+| **Modo paisagem** | Ao abrir o controle, trava em paisagem e o layout vira em duas colunas. |
+| **Histórico** | Mostra os últimos botões pressionados ("Últimos: ▲ ▲ A B"). |
+
+### Como funciona por baixo
+
+Cada botão envia o mesmo evento de teclado/gamepad do Android
+(`KEYCODE_DPAD_UP`, `KEYCODE_BUTTON_A`, `KEYCODE_BUTTON_START`, etc.) que um
+controle físico usaria. O controle roda **dentro do app** — o SerpMaxEMU não
+desenha sobre outros apps nem injeta toques em emuladores, então não pede
+permissão de "aparecer sobre outros apps".
+
+Tela ligada e imersão seguem as opções de Configurações, iguais às do perfil.
+
+---
+
 ## Perfil Focado (Focus Mode)
 
 ### Tela Imersiva

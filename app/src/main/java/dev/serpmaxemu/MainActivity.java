@@ -9,17 +9,27 @@ import android.content.SharedPreferences;
 import android.content.pm.ActivityInfo;
 import android.content.pm.PackageManager;
 import android.content.pm.ResolveInfo;
-import android.content.res.ColorStateList;
+import android.content.res.Configuration;
 import android.database.Cursor;
 import android.graphics.Color;
 import android.graphics.Typeface;
+import android.graphics.drawable.GradientDrawable;
+import android.graphics.drawable.StateListDrawable;
 import android.net.Uri;
 import android.os.Build;
 import android.os.Bundle;
+import android.os.Handler;
+import android.os.Looper;
+import android.os.SystemClock;
+import android.os.VibrationEffect;
+import android.os.Vibrator;
 import android.provider.OpenableColumns;
 import android.text.Editable;
 import android.text.TextWatcher;
 import android.view.Gravity;
+import android.view.KeyEvent;
+import android.view.MotionEvent;
+import android.view.SoundEffectConstants;
 import android.view.View;
 import android.view.WindowManager;
 import android.widget.Button;
@@ -54,9 +64,15 @@ public final class MainActivity extends Activity {
     private static final String KEY_SYSTEMS = "systems";
     private static final String KEY_EMULATORS = "emulators";
     private static final String KEY_SORT = "sort_mode";
+    private static final String KEY_PAD_SCHEME = "pad_scheme";
     private static final String SORT_TITLE = "title";
     private static final String SORT_RECENT = "recent";
     private static final String SORT_SYSTEM = "system";
+
+    private static final String[] SCHEME_KEYS = {"nes", "gb", "snes", "ps1", "arcade", "full"};
+    private static final String[] SCHEME_LABELS = {"NES", "Game Boy", "SNES", "PS1", "Arcade", "Completo"};
+    /** Lado da célula do direcional, em dp. */
+    private static final int CELL = 50;
 
     private static final int BG = Color.rgb(16, 13, 13);
     private static final int PANEL = Color.rgb(31, 25, 25);
@@ -64,6 +80,15 @@ public final class MainActivity extends Activity {
     private static final int INK = Color.rgb(245, 239, 225);
     private static final int MUTED = Color.rgb(176, 162, 151);
     private static final int ACCENT = Color.rgb(255, 83, 36);
+    private static final int ACCENT_PRESS = Color.rgb(198, 56, 18);
+    private static final int BTN = Color.rgb(42, 34, 34);
+    private static final int BTN_PRESS = Color.rgb(76, 60, 58);
+    private static final int STROKE = Color.rgb(60, 50, 49);
+    private static final int INPUT = Color.rgb(26, 21, 21);
+    private static final int COL_A = Color.rgb(255, 83, 36);
+    private static final int COL_B = Color.rgb(77, 124, 255);
+    private static final int COL_X = Color.rgb(160, 92, 255);
+    private static final int COL_Y = Color.rgb(61, 220, 132);
 
     private SharedPreferences prefs;
     private LinearLayout root;
@@ -72,6 +97,12 @@ public final class MainActivity extends Activity {
     private String screen = "library";
     private String sortMode = SORT_TITLE;
     private boolean favoritesOnly;
+    private String padScheme = "snes";
+    private String controllerGame = "";
+    private TextView padLogView;
+    private final List<String> padHistory = new ArrayList<>();
+    private final Handler padHandler = new Handler(Looper.getMainLooper());
+    private Runnable repeatTask;
 
     @Override public void onCreate(Bundle state) {
         super.onCreate(state);
@@ -83,8 +114,10 @@ public final class MainActivity extends Activity {
             selectedSystem = state.getString("system", "Todos");
             searchText = state.getString("search", "");
             favoritesOnly = state.getBoolean("favorites", false);
+            controllerGame = state.getString("controller_game", "");
         }
         sortMode = sortModeFrom(prefs.getString(KEY_SORT, SORT_TITLE));
+        padScheme = schemeFrom(prefs.getString(KEY_PAD_SCHEME, "snes"));
         migrateCatalog();
         showScreen(screen);
     }
@@ -94,6 +127,7 @@ public final class MainActivity extends Activity {
         out.putString("system", selectedSystem);
         out.putString("search", searchText);
         out.putBoolean("favorites", favoritesOnly);
+        out.putString("controller_game", controllerGame);
         super.onSaveInstanceState(out);
     }
 
@@ -147,28 +181,117 @@ public final class MainActivity extends Activity {
     }
 
     private void showScreen(String name) {
+        stopRepeat();
         if ("profile".equals(name)) showProfile();
         else if ("platforms".equals(name)) showPlatforms();
         else if ("emulators".equals(name)) showEmulators();
+        else if ("controller".equals(name)) showController();
         else if ("settings".equals(name)) showSettings();
         else showLibrary();
     }
 
     private void base(String eyebrow, String title, String subtitle) {
-        getWindow().clearFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
-        getWindow().getDecorView().setSystemUiVisibility(View.SYSTEM_UI_FLAG_VISIBLE);
+        resetWindow();
         root = new LinearLayout(this);
         root.setOrientation(LinearLayout.VERTICAL);
         root.setPadding(dp(18), dp(16), dp(18), dp(12));
-        root.setBackgroundColor(BG);
+        root.setBackground(background());
         setContentView(root);
-        root.addView(text(eyebrow.toUpperCase(), 11, ACCENT, true));
-        TextView heading = text(title, 28, INK, true);
-        heading.setPadding(0, dp(4), 0, dp(2));
-        root.addView(heading);
-        root.addView(text(subtitle, 13, MUTED, false));
+        root.addView(headerView(eyebrow, title, subtitle));
+        applyOrientation();
     }
-    /* Configuração base de tela: cores, padding e exibição do cabeçalho. */
+    /* Configuração base de tela: fundo em degradê, cabeçalho com barra de
+       destaque e botão de configuração, além do ajuste de orientação. */
+
+    /** Volta a janela ao estado normal antes de montar uma tela. */
+    private void resetWindow() {
+        getWindow().clearFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
+        getWindow().getDecorView().setSystemUiVisibility(View.SYSTEM_UI_FLAG_VISIBLE);
+    }
+
+    /** Cabeçalho padrão: barra laranja, títulos e botão redondo de configurações. */
+    private LinearLayout headerView(String eyebrow, String title, String subtitle) {
+        LinearLayout header = row();
+        View bar = new View(this);
+        bar.setBackground(shape(ACCENT, 0, dp(2), false));
+        LinearLayout.LayoutParams barLp = new LinearLayout.LayoutParams(dp(4), dp(36));
+        barLp.rightMargin = dp(12);
+        header.addView(bar, barLp);
+        LinearLayout titles = new LinearLayout(this);
+        titles.setOrientation(LinearLayout.VERTICAL);
+        TextView eye = text(eyebrow.toUpperCase(), 11, ACCENT, true);
+        eye.setPadding(0, 0, 0, dp(1));
+        titles.addView(eye);
+        TextView heading = text(title, 28, INK, true);
+        heading.setPadding(0, dp(2), 0, dp(1));
+        titles.addView(heading);
+        titles.addView(text(subtitle, 13, MUTED, false));
+        header.addView(titles, new LinearLayout.LayoutParams(0,
+                LinearLayout.LayoutParams.WRAP_CONTENT, 1));
+        header.addView(settingsButton());
+        return header;
+    }
+
+    /** Botão redondo de configuração presente em todas as telas. */
+    private Button settingsButton() {
+        Button gear = new Button(this);
+        gear.setText("⚙");
+        gear.setTextSize(18);
+        gear.setAllCaps(false);
+        gear.setContentDescription("Configurações");
+        boolean active = "settings".equals(screen);
+        gear.setTextColor(active ? BG : INK);
+        gear.setBackground(pressable(active ? ACCENT : BTN,
+                active ? ACCENT_PRESS : BTN_PRESS, dp(24), true, active ? 0 : STROKE));
+        gear.setMinHeight(dp(46));
+        gear.setMinWidth(dp(46));
+        gear.setPadding(0, 0, 0, 0);
+        gear.setIncludeFontPadding(false);
+        gear.setSoundEffectsEnabled(prefs != null && prefs.getBoolean("click_sound", true));
+        gear.setOnClickListener(v -> showSettings());
+        return gear;
+    }
+
+    /** Fundo em degradê sutil do topo para a base. */
+    private GradientDrawable background() {
+        return new GradientDrawable(GradientDrawable.Orientation.TOP_BOTTOM,
+                new int[]{Color.rgb(26, 20, 20), BG});
+    }
+
+    /** Forma arredondada (ou redonda) usada em botões, cards, chips e setas. */
+    private GradientDrawable shape(int fill, int stroke, float radius, boolean oval) {
+        GradientDrawable d = new GradientDrawable();
+        d.setShape(oval ? GradientDrawable.OVAL : GradientDrawable.RECTANGLE);
+        d.setColor(fill);
+        if (stroke != 0) d.setStroke(dp(1), stroke);
+        if (!oval) d.setCornerRadius(radius);
+        return d;
+    }
+
+    /** Fundo com estado de toque: fica mais claro ao pressionar. */
+    private StateListDrawable pressable(int normal, int pressed, float radius,
+                                        boolean oval, int stroke) {
+        StateListDrawable states = new StateListDrawable();
+        states.addState(new int[]{android.R.attr.state_pressed},
+                shape(pressed, stroke, radius, oval));
+        states.addState(new int[]{}, shape(normal, stroke, radius, oval));
+        return states;
+    }
+
+    /** Cor mais escura para o estado pressionado de botões coloridos. */
+    private int darker(int color) {
+        return Color.rgb((int) (Color.red(color) * 0.75f),
+                (int) (Color.green(color) * 0.75f), (int) (Color.blue(color) * 0.75f));
+    }
+
+    /** Trava em paisagem ao abrir o controle quando a opção está ativa. */
+    private void applyOrientation() {
+        boolean landscape = "controller".equals(screen)
+                && prefs != null && prefs.getBoolean("controller_landscape", false);
+        setRequestedOrientation(landscape
+                ? ActivityInfo.SCREEN_ORIENTATION_SENSOR_LANDSCAPE
+                : ActivityInfo.SCREEN_ORIENTATION_UNSPECIFIED);
+    }
 
     private void showLibrary() {
         screen = "library";
@@ -202,7 +325,7 @@ public final class MainActivity extends Activity {
         search.setTextColor(INK);
         search.setHintTextColor(MUTED);
         search.setText(searchText);
-        search.setBackgroundTintList(ColorStateList.valueOf(ACCENT));
+        search.setBackground(shape(INPUT, STROKE, dp(12), false));
         search.setPadding(dp(12), dp(8), dp(12), dp(8));
         root.addView(search, new LinearLayout.LayoutParams(-1, dp(48)));
         search.addTextChangedListener(new TextWatcher() {
@@ -328,7 +451,7 @@ public final class MainActivity extends Activity {
         LinearLayout card = new LinearLayout(this);
         card.setOrientation(LinearLayout.VERTICAL);
         card.setPadding(dp(14), dp(12), dp(14), dp(11));
-        card.setBackgroundColor(PANEL);
+        card.setBackground(shape(PANEL, STROKE, dp(16), false));
         LinearLayout.LayoutParams cardLp = new LinearLayout.LayoutParams(-1, -2);
         cardLp.setMargins(0, dp(5), 0, dp(5));
         list.addView(card, cardLp);
@@ -367,6 +490,9 @@ public final class MainActivity extends Activity {
         Button emulator = button("Emulador");
         emulator.setOnClickListener(v -> chooseEmulator(game));
         controls.addView(emulator, weight());
+        Button control = button("Controle");
+        control.setOnClickListener(v -> openController(game));
+        controls.addView(control, weight());
         Button open = button(compatible ? "Abrir" : "Catalogado", compatible);
         open.setOnClickListener(v -> openGame(game));
         controls.addView(open, weight());
@@ -375,7 +501,7 @@ public final class MainActivity extends Activity {
 
     private void gameMenu(JSONObject game) {
         String[] options = {"Ver detalhes", "Renomear no catálogo", "Escolher plataforma",
-                "Escolher emulador", "Remover da biblioteca"};
+                "Escolher emulador", "Usar controle", "Remover da biblioteca"};
         new AlertDialog.Builder(this)
                 .setTitle(game.optString("title", "Jogo"))
                 .setItems(options, (dialog, which) -> {
@@ -383,6 +509,7 @@ public final class MainActivity extends Activity {
                     else if (which == 1) renameGame(game);
                     else if (which == 2) choosePlatform(game);
                     else if (which == 3) chooseEmulator(game);
+                    else if (which == 4) openController(game);
                     else removeGame(game);
                 }).show();
     }
@@ -861,7 +988,7 @@ public final class MainActivity extends Activity {
     private void showProfile() {
         screen = "profile";
         base("PERFIL DE JOGO", "Sessão focada", "A tela imersiva e a tela ligada se aplicam enquanto este perfil está aberto.");
-        applyProfilePreferences();
+        applyFocusPreferences();
         root.addView(text("Não fecha outros apps, não altera CPU/GPU e não acelera o aparelho.", 15, INK, false));
         root.addView(text("Android API: " + Build.VERSION.SDK_INT, 15, MUTED, false));
         if (Build.VERSION.SDK_INT >= 31) {
@@ -877,14 +1004,500 @@ public final class MainActivity extends Activity {
         nav();
     }
 
+    /* ------------------------------ Controle ------------------------------ */
+
+    /** Abre o controle usando o jogo como contexto (esquema automático). */
+    private void openController(JSONObject game) {
+        controllerGame = game.optString("title", "Jogo");
+        String auto = schemeForSystem(game.optString("system", ""));
+        if (auto != null) {
+            padScheme = auto;
+            prefs.edit().putString(KEY_PAD_SCHEME, auto).apply();
+        }
+        showController();
+    }
+
+    /**
+     * Tela do controle: setinhas (direcional), botões de face, Start/Select e
+     * ombros. O esquema muda conforme o console escolhido, e o layout vira
+     * coluna dupla quando o aparelho está em paisagem.
+     */
+    private void showController() {
+        screen = "controller";
+        stopRepeat();
+        resetWindow();
+        applyOrientation();
+        root = new LinearLayout(this);
+        root.setOrientation(LinearLayout.VERTICAL);
+        root.setPadding(dp(14), dp(12), dp(14), dp(10));
+        root.setBackground(background());
+        setContentView(root);
+
+        padHistory.clear();
+        padLogView = text("Últimos: —", 12, MUTED, false);
+
+        if (isLandscape()) {
+            LinearLayout split = row();
+            LinearLayout padColumn = new LinearLayout(this);
+            padColumn.setOrientation(LinearLayout.VERTICAL);
+            padColumn.setGravity(Gravity.CENTER);
+            LinearLayout infoColumn = new LinearLayout(this);
+            infoColumn.setOrientation(LinearLayout.VERTICAL);
+            split.addView(padColumn, new LinearLayout.LayoutParams(0, -1, 1.3f));
+            split.addView(infoColumn, new LinearLayout.LayoutParams(0, -1, 1));
+            root.addView(split, new LinearLayout.LayoutParams(-1, 0, 1));
+            infoColumn.addView(headerView("CONTROLE", "Controle", contextLabel()));
+            addSchemeChips(infoColumn);
+            addToggleChips(infoColumn);
+            infoColumn.addView(text(toggleSummary(), 12, MUTED, false));
+            infoColumn.addView(padLogView);
+            buildPad(padColumn);
+        } else {
+            root.addView(headerView("CONTROLE", "Controle", contextLabel()));
+            addSchemeChips(root);
+            addToggleChips(root);
+            root.addView(text(toggleSummary(), 12, MUTED, false));
+            LinearLayout padArea = new LinearLayout(this);
+            padArea.setOrientation(LinearLayout.VERTICAL);
+            padArea.setGravity(Gravity.CENTER);
+            root.addView(padArea, new LinearLayout.LayoutParams(-1, 0, 1));
+            buildPad(padArea);
+            root.addView(padLogView);
+        }
+        applyFocusPreferences();
+        nav();
+    }
+
+    private boolean isLandscape() {
+        return getResources().getConfiguration().orientation
+                == Configuration.ORIENTATION_LANDSCAPE;
+    }
+
+    private String contextLabel() {
+        String label = controllerGame.isEmpty() ? "Sem jogo escolhido" : controllerGame;
+        return label + "  ·  esquema " + schemeLabel(padScheme);
+    }
+
+    private String schemeFrom(String value) {
+        for (String key : SCHEME_KEYS) if (key.equals(value)) return value;
+        return "snes";
+    }
+
+    private String schemeLabel(String key) {
+        for (int i = 0; i < SCHEME_KEYS.length; i++) {
+            if (SCHEME_KEYS[i].equals(key)) return SCHEME_LABELS[i];
+        }
+        return "SNES";
+    }
+
+    /** Esquema automático a partir da plataforma do jogo (a plataforma vem antes). */
+    private String schemeForSystem(String system) {
+        String s = system.toLowerCase(Locale.ROOT);
+        if (s.isEmpty()) return null;
+        if (s.contains("game boy")) return "gb";
+        if (s.contains("snes") || s.contains("super nintendo")) return "snes";
+        if (s.contains("nes") || s.contains("nintendo entertainment")) return "nes";
+        if (s.contains("playstation") || s.contains("psp") || s.contains("psx")) return "ps1";
+        if (s.contains("arcade") || s.contains("mame") || s.contains("neo geo")) return "arcade";
+        if (s.contains("sega") || s.contains("mega drive") || s.contains("genesis")
+                || s.contains("atari") || s.contains("2600")) return "nes";
+        return null;
+    }
+
+    private void addSchemeChips(LinearLayout target) {
+        HorizontalScrollView scroll = new HorizontalScrollView(this);
+        scroll.setHorizontalScrollBarEnabled(false);
+        LinearLayout chips = row();
+        for (int i = 0; i < SCHEME_KEYS.length; i++) {
+            final String key = SCHEME_KEYS[i];
+            Button chip = chip(SCHEME_LABELS[i], key.equals(padScheme));
+            chip.setOnClickListener(v -> {
+                padScheme = key;
+                prefs.edit().putString(KEY_PAD_SCHEME, key).apply();
+                showController();
+            });
+            chips.addView(chip);
+        }
+        scroll.addView(chips);
+        target.addView(scroll);
+    }
+
+    private void addToggleChips(LinearLayout target) {
+        HorizontalScrollView scroll = new HorizontalScrollView(this);
+        scroll.setHorizontalScrollBarEnabled(false);
+        LinearLayout chips = row();
+        chips.addView(toggleChip("Turbo", "pad_turbo"));
+        chips.addView(toggleChip("Vibração", "vibrate_on_press"));
+        chips.addView(toggleChip("Repetir", "auto_repeat"));
+        chips.addView(toggleChip("Inverter lados", "pad_mirror"));
+        scroll.addView(chips);
+        target.addView(scroll);
+    }
+
+    /** Chip que liga/desliga uma função do controle e redesenha a tela. */
+    private Button toggleChip(String label, String key) {
+        boolean on = prefs.getBoolean(key, defaultFlag(key));
+        Button chip = chip(label, on);
+        chip.setOnClickListener(v -> {
+            prefs.edit().putBoolean(key, !on).apply();
+            showController();
+        });
+        return chip;
+    }
+
+    private boolean defaultFlag(String key) {
+        return !"pad_turbo".equals(key) && !"pad_mirror".equals(key)
+                && !"controller_landscape".equals(key);
+    }
+
+    private String onOff(String key) {
+        return prefs.getBoolean(key, defaultFlag(key)) ? "ligado" : "desligado";
+    }
+
+    private String toggleSummary() {
+        return "Turbo " + onOff("pad_turbo") + "  ·  Vibração " + onOff("vibrate_on_press")
+                + "  ·  Repetir " + onOff("auto_repeat") + "  ·  Lados "
+                + (prefs.getBoolean("pad_mirror", false) ? "invertidos" : "normais")
+                + "  ·  Esquema " + schemeLabel(padScheme);
+    }
+
+    /** Monta o controle: ombros, Start/Select, setas e botões de face. */
+    private void buildPad(LinearLayout container) {
+        container.removeAllViews();
+        boolean mirror = prefs.getBoolean("pad_mirror", false);
+        if (hasShoulders(padScheme)) {
+            if ("ps1".equals(padScheme)) {
+                container.addView(shoulderRow("L1", KeyEvent.KEYCODE_BUTTON_L1,
+                        "R1", KeyEvent.KEYCODE_BUTTON_R1));
+                container.addView(shoulderRow("L2", KeyEvent.KEYCODE_BUTTON_L2,
+                        "R2", KeyEvent.KEYCODE_BUTTON_R2));
+            } else {
+                container.addView(shoulderRow("L", KeyEvent.KEYCODE_BUTTON_L1,
+                        "R", KeyEvent.KEYCODE_BUTTON_R1));
+            }
+        }
+        container.addView(startSelectRow());
+
+        LinearLayout main = row();
+        main.setGravity(Gravity.CENTER);
+        View dpad = buildDpad();
+        View face = buildFace();
+        main.addView(mirror ? face : dpad,
+                new LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1));
+        main.addView(mirror ? dpad : face,
+                new LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1));
+        container.addView(main, new LinearLayout.LayoutParams(-1,
+                LinearLayout.LayoutParams.WRAP_CONTENT));
+    }
+
+    private boolean hasShoulders(String scheme) {
+        return "snes".equals(scheme) || "ps1".equals(scheme) || "full".equals(scheme);
+    }
+
+    private LinearLayout shoulderRow(String leftLabel, int leftCode,
+                                     String rightLabel, int rightCode) {
+        LinearLayout line = row();
+        line.setGravity(Gravity.CENTER);
+        Button left = padButton(leftLabel, 14,
+                pressable(BTN, BTN_PRESS, dp(12), false, STROKE), INK);
+        bindPad(left, leftLabel, leftCode, false);
+        LinearLayout.LayoutParams leftLp = new LinearLayout.LayoutParams(0, dp(42), 1);
+        leftLp.rightMargin = dp(12);
+        line.addView(left, leftLp);
+        Button right = padButton(rightLabel, 14,
+                pressable(BTN, BTN_PRESS, dp(12), false, STROKE), INK);
+        bindPad(right, rightLabel, rightCode, false);
+        LinearLayout.LayoutParams rightLp = new LinearLayout.LayoutParams(0, dp(42), 1);
+        rightLp.leftMargin = dp(12);
+        line.addView(right, rightLp);
+        return line;
+    }
+
+    private LinearLayout startSelectRow() {
+        LinearLayout line = row();
+        line.setGravity(Gravity.CENTER);
+        Button start = padButton("Start", 12,
+                pressable(BTN, BTN_PRESS, dp(19), false, STROKE), INK);
+        bindPad(start, "Start", KeyEvent.KEYCODE_BUTTON_START, false);
+        LinearLayout.LayoutParams startLp = new LinearLayout.LayoutParams(dp(104), dp(38));
+        startLp.rightMargin = dp(10);
+        line.addView(start, startLp);
+        Button select = padButton("Select", 12,
+                pressable(BTN, BTN_PRESS, dp(19), false, STROKE), INK);
+        bindPad(select, "Select", KeyEvent.KEYCODE_BUTTON_SELECT, false);
+        line.addView(select, new LinearLayout.LayoutParams(dp(104), dp(38)));
+        return line;
+    }
+
+    /** Direcional em grade 3x3 com as quatro setinhas. */
+    private View buildDpad() {
+        LinearLayout block = new LinearLayout(this);
+        block.setOrientation(LinearLayout.VERTICAL);
+        block.setGravity(Gravity.CENTER_HORIZONTAL);
+        block.addView(padLine(cell(), arrow("▲", KeyEvent.KEYCODE_DPAD_UP), cell()));
+        block.addView(padLine(arrow("◀", KeyEvent.KEYCODE_DPAD_LEFT), pivot(),
+                arrow("▶", KeyEvent.KEYCODE_DPAD_RIGHT)));
+        block.addView(padLine(cell(), arrow("▼", KeyEvent.KEYCODE_DPAD_DOWN), cell()));
+        return block;
+    }
+
+    private LinearLayout padLine(View... cells) {
+        LinearLayout line = new LinearLayout(this);
+        line.setOrientation(LinearLayout.HORIZONTAL);
+        line.setGravity(Gravity.CENTER);
+        for (View cell : cells) {
+            line.addView(cell, new LinearLayout.LayoutParams(dp(CELL), dp(CELL)));
+        }
+        return line;
+    }
+
+    private View cell() {
+        return new View(this);
+    }
+
+    private View pivot() {
+        View v = new View(this);
+        v.setBackground(shape(PANEL_ALT, STROKE, 0, true));
+        return v;
+    }
+
+    private Button arrow(String label, int code) {
+        Button b = padButton(label, 17, pressable(BTN, BTN_PRESS, dp(14), false, STROKE), INK);
+        bindPad(b, label, code, true);
+        return b;
+    }
+
+    /** Botões de face conforme o esquema do console escolhido. */
+    private View buildFace() {
+        if ("nes".equals(padScheme) || "gb".equals(padScheme)) return twoFaceRow();
+        if ("arcade".equals(padScheme)) return arcadeFace();
+        if ("ps1".equals(padScheme)) {
+            return diamondFace("△", COL_Y, "□", COL_X, "○", COL_A, "×", COL_B);
+        }
+        return diamondFace("X", COL_X, "Y", COL_Y, "B", COL_B, "A", COL_A);
+    }
+
+    private View diamondFace(String top, int topColor, String left, int leftColor,
+                             String right, int rightColor, String bottom, int bottomColor) {
+        LinearLayout block = new LinearLayout(this);
+        block.setOrientation(LinearLayout.VERTICAL);
+        block.setGravity(Gravity.CENTER_HORIZONTAL);
+        block.addView(padLine(cell(), faceButton(top, topColor), cell()));
+        block.addView(padLine(faceButton(left, leftColor), cell(), faceButton(right, rightColor)));
+        block.addView(padLine(cell(), faceButton(bottom, bottomColor), cell()));
+        return block;
+    }
+
+    private View twoFaceRow() {
+        LinearLayout line = row();
+        line.setGravity(Gravity.CENTER);
+        Button b = padButton("B", 18, pressable(COL_B, darker(COL_B), dp(28), true, 0), BG);
+        bindPad(b, "B", KeyEvent.KEYCODE_BUTTON_B, false);
+        LinearLayout.LayoutParams bLp = new LinearLayout.LayoutParams(dp(64), dp(56));
+        bLp.rightMargin = dp(10);
+        line.addView(b, bLp);
+        Button a = padButton("A", 18, pressable(COL_A, darker(COL_A), dp(28), true, 0), BG);
+        bindPad(a, "A", KeyEvent.KEYCODE_BUTTON_A, false);
+        line.addView(a, new LinearLayout.LayoutParams(dp(64), dp(56)));
+        return line;
+    }
+
+    private View arcadeFace() {
+        LinearLayout block = new LinearLayout(this);
+        block.setOrientation(LinearLayout.VERTICAL);
+        block.setGravity(Gravity.CENTER_HORIZONTAL);
+        block.addView(faceLine("A", "B", "C"));
+        block.addView(faceLine("D", "E", "F"));
+        return block;
+    }
+
+    private LinearLayout faceLine(String... labels) {
+        LinearLayout line = row();
+        line.setGravity(Gravity.CENTER);
+        for (String label : labels) {
+            int color = faceColor(label);
+            Button b = padButton(label, 15, pressable(color, darker(color), dp(13), true, 0), BG);
+            bindPad(b, label, faceCode(label), false);
+            LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(dp(46), dp(46));
+            lp.rightMargin = dp(5);
+            line.addView(b, lp);
+        }
+        return line;
+    }
+
+    private int faceColor(String label) {
+        if ("A".equals(label)) return COL_A;
+        if ("B".equals(label)) return COL_B;
+        if ("C".equals(label)) return COL_X;
+        if ("D".equals(label)) return COL_Y;
+        if ("E".equals(label)) return COL_A;
+        return COL_B;
+    }
+
+    private Button faceButton(String label, int color) {
+        Button b = padButton(label, 16, pressable(color, darker(color), dp(CELL / 2), true, 0), BG);
+        bindPad(b, label, faceCode(label), false);
+        return b;
+    }
+
+    /** Código de tecla Android de cada botão de face. */
+    private int faceCode(String label) {
+        switch (label) {
+            case "B": return KeyEvent.KEYCODE_BUTTON_B;
+            case "X": return KeyEvent.KEYCODE_BUTTON_X;
+            case "Y": return KeyEvent.KEYCODE_BUTTON_Y;
+            case "C": return KeyEvent.KEYCODE_BUTTON_C;
+            case "D": return KeyEvent.KEYCODE_BUTTON_X;
+            case "E": return KeyEvent.KEYCODE_BUTTON_Y;
+            case "F": return KeyEvent.KEYCODE_BUTTON_Z;
+            case "△": return KeyEvent.KEYCODE_BUTTON_Y;
+            case "□": return KeyEvent.KEYCODE_BUTTON_X;
+            case "○": return KeyEvent.KEYCODE_BUTTON_B;
+            case "×": return KeyEvent.KEYCODE_BUTTON_A;
+            default: return KeyEvent.KEYCODE_BUTTON_A;
+        }
+    }
+
+    /** Botão do controle: visual redondo, sem caixa alta e sem som automático. */
+    private Button padButton(String label, float size, StateListDrawable background,
+                             int textColor) {
+        Button b = new Button(this);
+        b.setText(label);
+        b.setAllCaps(false);
+        b.setTextSize(size);
+        b.setTypeface(Typeface.DEFAULT, Typeface.BOLD);
+        b.setTextColor(textColor);
+        b.setMinHeight(0);
+        b.setMinWidth(0);
+        b.setPadding(0, 0, 0, 0);
+        b.setIncludeFontPadding(false);
+        b.setBackground(background);
+        b.setSoundEffectsEnabled(prefs.getBoolean("click_sound", true));
+        return b;
+    }
+
+    /**
+     * Liga um botão do controle: emite o mesmo evento de teclado/gamepad de um
+     * controle físico, vibra, toca o clique e controla repetição/turbo.
+     */
+    private void bindPad(final Button button, final String label,
+                         final int code, final boolean repeatable) {
+        button.setOnTouchListener((v, event) -> {
+            int action = event.getAction();
+            if (action == MotionEvent.ACTION_DOWN) {
+                v.setPressed(true);
+                emitKey(code, true);
+                buzz();
+                click(v);
+                logInput(label);
+                long interval = repeatInterval(repeatable, code);
+                if (interval > 0) startRepeat(label, code, interval);
+                return true;
+            }
+            if (action == MotionEvent.ACTION_UP || action == MotionEvent.ACTION_CANCEL) {
+                v.setPressed(false);
+                stopRepeat();
+                emitKey(code, false);
+                return true;
+            }
+            return false;
+        });
+    }
+
+    /** Repetição nas setas; turbo nos botões de face quando a função está ativa. */
+    private long repeatInterval(boolean repeatable, int code) {
+        if (repeatable && prefs.getBoolean("auto_repeat", true)) return 170L;
+        if (!repeatable && isFaceKey(code) && prefs.getBoolean("pad_turbo", false)) return 75L;
+        return 0L;
+    }
+
+    private boolean isFaceKey(int code) {
+        return code >= KeyEvent.KEYCODE_BUTTON_A && code <= KeyEvent.KEYCODE_BUTTON_Z;
+    }
+
+    /** Envia o evento de teclado que um controle físico usaria no Android. */
+    private void emitKey(int code, boolean down) {
+        long time = SystemClock.uptimeMillis();
+        dispatchKeyEvent(new KeyEvent(time, time,
+                down ? KeyEvent.ACTION_DOWN : KeyEvent.ACTION_UP, code, 0));
+    }
+
+    private void startRepeat(final String label, final int code, final long interval) {
+        stopRepeat();
+        repeatTask = new Runnable() {
+            @Override public void run() {
+                if (!"controller".equals(screen)) return;
+                emitKey(code, true);
+                logInput(label);
+                padHandler.postDelayed(this, interval);
+            }
+        };
+        padHandler.postDelayed(repeatTask, interval);
+    }
+
+    private void stopRepeat() {
+        if (repeatTask != null) {
+            padHandler.removeCallbacks(repeatTask);
+            repeatTask = null;
+        }
+    }
+
+    /** Vibração curta ao apertar, quando a função está ativa. */
+    private void buzz() {
+        if (!prefs.getBoolean("vibrate_on_press", true)) return;
+        Vibrator vibrator = (Vibrator) getSystemService(VIBRATOR_SERVICE);
+        if (vibrator == null) return;
+        vibrator.vibrate(VibrationEffect.createOneShot(18, VibrationEffect.DEFAULT_AMPLITUDE));
+    }
+
+    private void click(View view) {
+        if (prefs.getBoolean("click_sound", true)) {
+            view.playSoundEffect(SoundEffectConstants.CLICK);
+        }
+    }
+
+    private void logInput(String label) {
+        padHistory.add(label);
+        while (padHistory.size() > 8) padHistory.remove(0);
+        if (padLogView == null) return;
+        StringBuilder line = new StringBuilder("Últimos:");
+        for (String item : padHistory) line.append("  ").append(item);
+        padLogView.setText(line.toString());
+    }
+
+    /** Impede que as setas do controle movam o foco dos botões da própria tela. */
+    @Override public boolean onKeyDown(int keyCode, KeyEvent event) {
+        if ("controller".equals(screen) && isPadKey(keyCode)) return true;
+        return super.onKeyDown(keyCode, event);
+    }
+
+    @Override public boolean onKeyUp(int keyCode, KeyEvent event) {
+        if ("controller".equals(screen) && isPadKey(keyCode)) return true;
+        return super.onKeyUp(keyCode, event);
+    }
+
+    private boolean isPadKey(int code) {
+        return (code >= KeyEvent.KEYCODE_DPAD_UP && code <= KeyEvent.KEYCODE_DPAD_RIGHT)
+                || (code >= KeyEvent.KEYCODE_BUTTON_A && code <= KeyEvent.KEYCODE_BUTTON_SELECT);
+    }
+
     private void showSettings() {
         screen = "settings";
-        base("PREFERÊNCIAS", "Configurações", "Ajuste apenas o comportamento do perfil do SerpMaxEMU.");
+        base("PREFERÊNCIAS", "Configurações", "Ajuste o comportamento do perfil e do controle.");
         LinearLayout scrollContent = new LinearLayout(this);
         scrollContent.setOrientation(LinearLayout.VERTICAL);
-        scrollContent.addView(settingSwitch("Manter a tela ligada no perfil", "keep_screen_on"));
-        scrollContent.addView(settingSwitch("Ocultar barras no perfil", "immersive_mode"));
-        scrollContent.addView(text("As opções entram em vigor ao abrir o perfil. Não mudam as configurações do emulador ou do sistema.", 13, MUTED, false));
+        scrollContent.addView(settingSwitch("Manter a tela ligada no perfil e no controle",
+                "keep_screen_on"));
+        scrollContent.addView(settingSwitch("Ocultar barras no perfil e no controle",
+                "immersive_mode"));
+        scrollContent.addView(settingSwitch("Vibração ao apertar os botões", "vibrate_on_press"));
+        scrollContent.addView(settingSwitch("Som dos botões", "click_sound"));
+        scrollContent.addView(settingSwitch("Repetição automática ao segurar as setas",
+                "auto_repeat"));
+        scrollContent.addView(settingSwitch("Modo paisagem ao abrir o controle",
+                "controller_landscape", false));
+        scrollContent.addView(settingSwitch("Inverter lados do controle", "pad_mirror", false));
+        scrollContent.addView(text("As opções entram em vigor ao abrir o perfil ou o controle. Não mudam as configurações do emulador ou do sistema.", 13, MUTED, false));
 
         JSONArray games = safeItems(KEY_GAMES);
         Set<String> retainedUris = new HashSet<>();
@@ -914,6 +1527,10 @@ public final class MainActivity extends Activity {
         backup.addView(restore, weight());
         scrollContent.addView(backup);
         scrollContent.addView(text("O backup contém apenas os registros do catálogo (não inclui ROMs nem permissões SAF; ao importar em outro aparelho, os arquivos precisam ser escolhidos novamente).", 12, MUTED, false));
+
+        Button control = primaryButton("Abrir controle");
+        control.setOnClickListener(v -> showController());
+        scrollContent.addView(control);
 
         Button profile = primaryButton("Abrir perfil de jogo");
         profile.setOnClickListener(v -> showProfile());
@@ -1050,17 +1667,21 @@ public final class MainActivity extends Activity {
     }
 
     private Switch settingSwitch(String label, String preference) {
+        return settingSwitch(label, preference, true);
+    }
+
+    private Switch settingSwitch(String label, String preference, boolean defaultValue) {
         Switch toggle = new Switch(this);
         toggle.setText(label);
         toggle.setTextColor(INK);
-        toggle.setChecked(prefs.getBoolean(preference, true));
+        toggle.setChecked(prefs.getBoolean(preference, defaultValue));
         toggle.setPadding(0, dp(8), 0, dp(8));
         toggle.setOnCheckedChangeListener((button, checked) ->
                 prefs.edit().putBoolean(preference, checked).apply());
         return toggle;
     }
 
-    private void applyProfilePreferences() {
+    private void applyFocusPreferences() {
         if (prefs.getBoolean("keep_screen_on", true)) {
             getWindow().addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
         } else {
@@ -1079,10 +1700,11 @@ public final class MainActivity extends Activity {
 
     @Override protected void onResume() {
         super.onResume();
-        if ("profile".equals(screen)) applyProfilePreferences();
+        if ("profile".equals(screen) || "controller".equals(screen)) applyFocusPreferences();
     }
 
     @Override protected void onPause() {
+        stopRepeat();
         getWindow().clearFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
         super.onPause();
     }
@@ -1098,14 +1720,25 @@ public final class MainActivity extends Activity {
 
     private void nav() {
         LinearLayout bar = row();
-        String[] labels = {"Biblioteca", "Plataformas", "Emuladores", "Config."};
-        String[] targets = {"library", "platforms", "emulators", "settings"};
+        String[] labels = {"Biblioteca", "Plataformas", "Emuladores", "Controle", "Config."};
+        String[] targets = {"library", "platforms", "emulators", "controller", "settings"};
         for (int i = 0; i < labels.length; i++) {
             final String target = targets[i];
-            Button b = button(labels[i], screen.equals(target));
+            boolean active = screen.equals(target);
+            Button b = new Button(this);
+            b.setText(labels[i]);
+            b.setAllCaps(false);
             b.setTextSize(10);
+            b.setSingleLine(true);
+            b.setTextColor(active ? BG : MUTED);
+            b.setBackground(pressable(active ? ACCENT : PANEL,
+                    active ? ACCENT_PRESS : PANEL_ALT, dp(20), false, active ? 0 : STROKE));
+            b.setSoundEffectsEnabled(prefs.getBoolean("click_sound", true));
             b.setOnClickListener(v -> showScreen(target));
-            bar.addView(b, new LinearLayout.LayoutParams(0, dp(44), 1));
+            LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(0, dp(44), 1);
+            lp.rightMargin = dp(3);
+            lp.topMargin = dp(6);
+            bar.addView(b, lp);
         }
         root.addView(bar);
     }
@@ -1133,8 +1766,10 @@ public final class MainActivity extends Activity {
         b.setAllCaps(false);
         b.setTextSize(11);
         b.setMinHeight(dp(36));
-        b.setPadding(dp(10), dp(4), dp(10), dp(4));
-        b.setBackgroundTintList(ColorStateList.valueOf(active ? ACCENT : PANEL_ALT));
+        b.setPadding(dp(11), dp(4), dp(11), dp(4));
+        b.setBackground(pressable(active ? ACCENT : BTN,
+                active ? ACCENT_PRESS : BTN_PRESS, dp(18), false, active ? 0 : STROKE));
+        b.setSoundEffectsEnabled(prefs != null && prefs.getBoolean("click_sound", true));
         LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(-2, -2);
         lp.rightMargin = dp(5);
         b.setLayoutParams(lp);
@@ -1228,8 +1863,10 @@ public final class MainActivity extends Activity {
         b.setAllCaps(false);
         b.setTextSize(primary ? 13 : 12);
         b.setMinHeight(dp(42));
-        b.setPadding(dp(8), 0, dp(8), 0);
-        b.setBackgroundTintList(ColorStateList.valueOf(accent ? ACCENT : PANEL_ALT));
+        b.setPadding(dp(10), 0, dp(10), 0);
+        b.setBackground(pressable(accent ? ACCENT : BTN,
+                accent ? ACCENT_PRESS : BTN_PRESS, dp(14), false, accent ? 0 : STROKE));
+        b.setSoundEffectsEnabled(prefs != null && prefs.getBoolean("click_sound", true));
         return b;
     }
 

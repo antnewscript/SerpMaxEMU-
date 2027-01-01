@@ -1,3 +1,36 @@
 <resources>
     <string name="app_name">SerpMaxEMU</string>
+
+    <!-- Botões e ações -->
+    <string name="btn_importar">+ Importar jogos</string>
+    <string name="btn_abrir">Abrir</string>
+    <string name="btn_catalogado">Catalogado</string>
+    <string name="btn_remover">Remover</string>
+    <string name="btn_favoritos">Favoritos</string>
+    <string name="btn_sem_plataforma">Sem plataforma</string>
+    <string name="btn_todos">Todos</string>
+
+    <!-- Texto do resumo da biblioteca -->
+    <string name="lbl_resumo">jogos</string>
+    <string name="lbl_favoritos">favoritos</string>
+    <string name="lbl_plataformas">plataformas</string>
+    <string name="lbl_emuladores">emuladores</string>
+
+    <!-- Mensagens -->
+    <string name="msg_som_ativo">Cliques com som</string>
+    <string name="msg_som_inativo">Cliques sem som</string>
+    <string name="msg_som_ativo_desc">Reproduzir som ao interagir com os botões</string>
+    <string name="msg_som_inativo_desc">Interação silenciosa</string>
+
+    <!-- Título de telas -->
+    <string name="txt_biblioteca">Biblioteca</string>
+    <string name="txt_plataformas">Plataformas</string>
+    <string name="txt_emuladores">Emuladores</string>
+    <string name="txt_configuracoes">Configurações</string>
+    <string name="txt_perfil">Perfil</string>
+
+    <!-- Confirmações -->
+    <string name="msg_selecao_vazia">Nenhum jogo selecionado</string>
+    <string name="msg_jogo_aberto">Jogo aberto com sucesso</string>
+    <string name="msg_sem_emu">Nenhum emulador cadastrado para este jogo</string>
 </resources>

@@ -1,10 +1,38 @@
 <resources>
+    <!-- Cores do SerpMaxEMU -->
+    <color name="serp_bg">#100d0d</color>
+    <color name="serp_panel">#1f1919</color>
+    <color name="serp_ink">#f5efe1</color>
+    <color name="serp_muted">#b0a297</color>
+    <color name="serp_accent">#ff5324</color>
+
     <style name="AppTheme" parent="android:style/Theme.Material.NoActionBar">
         <item name="android:fontFamily">sans</item>
-        <item name="android:colorAccent">#F4511E</item>
-        <item name="android:windowLightStatusBar">false</item>
-        <item name="android:statusBarColor">#100D0D</item>
-        <item name="android:navigationBarColor">#100D0D</item>
-        <item name="android:windowBackground">#100D0D</item>
+        <item name="android:colorControlNormal">@color/serp_ink</item>
+        <item name="android:colorAccent">@color/serp_accent</item>
+        <item name="android:windowBackground">@color/serp_bg</item>
+        <item name="android:statusBarColor">@color/serp_bg</item>
+        <item name="android:navigationBarColor">@color/serp_bg</item>
+        <item name="android:soundEffectsEnabled">true</item>
+    </style>
+
+    <!-- Estilo para botões -->
+    <style name="SerpButton" parent="android:style/Widget.Button">
+        <item name="android:background">?attr/android:selectableItemBackground</item>
+        <item name="android:textColor">@color/serp_ink</item>
+        <item name="android:textSize">14sp</item>
+        <item name="android:padding">8dp</item>
+    </style>
+
+    <!-- Estilo para botões principais -->
+    <style name="SerpPrimaryButton" parent="SerpButton">
+        <item name="android:textColor">@color/serp_bg</item>
+        <item name="android:background">@color/serp_accent</item>
+    </style>
+
+    <!-- Estilo para cards -->
+    <style name="SerpCard">
+        <item name="android:background">@color/serp_panel</item>
+        <item name="android:padding">16dp</item>
     </style>
 </resources>

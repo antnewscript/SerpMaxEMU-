@@ -6,11 +6,20 @@ O SerpMaxEMU solicita apenas as permissões estritamente necessárias para suas 
 
 ### Permissão AndroidManifest.xml
 
+O manifesto declara **uma única permissão**:
+
 | Permissão | Descrição | Nível Android | Quando é usada |
 |-----------|-----------|---------------|----------------|
-| `android.permission.READ_EXTERNAL_STORAGE` | Leitura de armazenamento externo | Android 10 (API 26) a 9 (API 28) | Legado — o app prefere usar SAF (Storage Access Framework) em versões mais recentes. |
-| `android.permission.WRITE_EXTERNAL_STORAGE` | Escrita no armazenamento externo | Android 9 (API 28) a 10 (API 30) | Legado — o app não grava arquivos de jogo; apenas catálogo. |
-| `android.permission.MANAGE_EXTERNAL_STORAGE` | Gestão de arquivos no armazenamento | Android 11 (API 30)+ | **Não solicitada** pelo app. O app usa SAF para operações pontuais. |
+| `android.permission.VIBRATE` | Vibração do aparelho | Normal (concedida na instalação, sem diálogo) | Feedback háptico curto ao apertar os botões do controle na tela. Pode ser desligado em Configurações → "Vibração ao apertar os botões". |
+
+### Permissões que o app NÃO declara
+
+| Permissão | Motivo |
+|-----------|--------|
+| `READ_EXTERNAL_STORAGE` / `WRITE_EXTERNAL_STORAGE` | O app usa SAF (`ACTION_OPEN_DOCUMENT`), que não exige permissão de armazenamento. |
+| `MANAGE_EXTERNAL_STORAGE` | Nunca solicitada; o app não varre nem gerencia o armazenamento. |
+| `INTERNET` | O app não transmite dados; funciona 100% offline. |
+| `SYSTEM_ALERT_WINDOW` (sobrepor janelas) | O controle roda dentro do próprio app, sem desenhar sobre outros apps. |
 
 ### Permissões SAF (Storage Access Framework) — Sempre Necessárias
 
@@ -59,19 +68,21 @@ A partir do Android 11, a Google substituiu `READ_EXTERNAL_STORAGE` por permiss�
 |-----------|--------|
 | `android.permission.READ_ALL_FILES` (Android 11+) | O app usa SAF seleto; não precisa de acesso amplo. |
 | `android.permission.WRITE_EXTERNAL_STORAGE` (Android 11+) | O app não grava arquivos de jogo; apenas catálogo. |
+| `android.permission.INTERNET` | O app não transmite dados para servidores e funciona offline. |
 | `android.permission.ACCESS_FINE_LOCATION` | O app não precisa de localização. |
 | `android.permission.ACCESS_COARSE_LOCATION` | O app não precisa de localização. |
 | `android.permission.CALL_PHONE` | O app não faz ligações. |
 | `android.permission.READ_SMS` / `WRITE_SMS` | O app não lê ou escreve SMS. |
-| `android.permission.INTERNET` (para dados) | O app não transmite dados para servidores. Apenas usa internet para buscar recursos de layout (imagens ícones) via `android:extractNativeLibs=false`, mas não há tráfego de dados user-facing. |
+| `android.permission.SYSTEM_ALERT_WINDOW` | O controle não é desenhado sobre outros apps. |
+| `android.permission.CAMERA` / `RECORD_AUDIO` | O app não usa câmera nem microfone. |
 | `com.android.vending.BILLING` | O app é gratuito; não há compras internas. |
 
 ## Como Verificar Permissões Instaladas
 
 1. No aparelho Android: **Configurações → Aplicativos → SerpMaxEMU → Permissões**.
-2. Você verá listadas apenas as permissões relacionadas a armazenamento (READ_EXTERNAL_STORAGE, WRITE_EXTERNAL_STORAGE se for Android antigo, e as implicações do SAF).
-3. **Não haverá** permissões de "Acesso a todos os arquivos" nem permissões de sistema (brilho, volume, etc.).
-4. Se o usuário tiver concedido permissões anteriormente e depois as revogar, algumas funcionalidades podem parar de funcionar até que sejam concedidas novamente (principalmente a importação de arquivos).
+2. Você verá listada apenas a permissão **Vibração** (usada pelos botões do controle).
+3. **Não haverá** permissões de armazenamento, localização, internet nem permissões de sistema (brilho, volume, aparecer sobre outros apps, etc.).
+4. O acesso aos arquivos acontece pelo seletor nativo do Android (SAF) e é concedido documento a documento, a cada importação.
 
 ## Perguntas Frequentes sobre Permissões
 
@@ -114,18 +125,18 @@ Não. O projeto é mantido por um desenvolvedor individual com o objetivo de for
 
 ## Relatório de Permissões (Exemplo para o Usuário)
 
-Ao instalar ou primeira vez que abre o app, o usuário verá algo como:
+Ao instalar o app, o usuário verá algo como:
 
 ```
 Permissões solicitadas:
-- Acesso a arquivos (para importar e exportar jogos)
-- Armazenamento (para ler arquivos de jogo já existentes)
+- Vibração (apertar os botões do controle)
 
-Essas permissões permitem:
-- Selecionar jogos do seu armazenamento.
-- Catálogos-los na biblioteca.
-- Exportar o catálogo em JSON para backup.
-- Abrir jogos com emuladores instalados.
+Essa permissão permite:
+- Vibrar rapidamente ao tocar nas setas e botões do controle na tela.
+
+Arquivos:
+- Sem permissão de armazenamento: você escolhe os arquivos pelo seletor
+  nativo do Android (SAF), um por um.
 ```
 
 ---
